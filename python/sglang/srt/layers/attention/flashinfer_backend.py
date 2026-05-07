@@ -148,7 +148,7 @@ class FlashInferAttnBackend(AttentionBackend):
             // get_attention_tp_size()
             * self.dcp_size,
             num_kv_heads=model_runner.model_config.get_num_kv_heads(
-                get_attention_tp_size()
+                get_attention_tp_size(), dcp_size=self.dcp_size
             ),
         )
         self.max_context_len = model_runner.model_config.context_len
@@ -969,7 +969,7 @@ class FlashInferIndicesUpdaterDecode:
             model_runner.model_config.num_attention_heads // get_attention_tp_size()
         )
         self.num_kv_heads = model_runner.model_config.get_num_kv_heads(
-            get_attention_tp_size()
+            get_attention_tp_size(), dcp_size=attn_backend.dcp_size
         )
         self.head_dim = model_runner.model_config.head_dim
         self.data_type = model_runner.kv_cache_dtype
@@ -1254,7 +1254,7 @@ class FlashInferIndicesUpdaterPrefill:
             model_runner.model_config.num_attention_heads // get_attention_tp_size()
         )
         self.num_kv_heads = model_runner.model_config.get_num_kv_heads(
-            get_attention_tp_size()
+            get_attention_tp_size(), dcp_size=attn_backend.dcp_size
         )
         self.head_dim = model_runner.model_config.head_dim
         self.data_type = model_runner.kv_cache_dtype

@@ -572,14 +572,17 @@ class ModelConfig:
         # equal to the number of attention heads.
         return self.hf_text_config.num_attention_heads
 
-    def get_num_kv_heads(self, tensor_parallel_size) -> int:
+    def get_num_kv_heads(self, tensor_parallel_size, dcp_size=1) -> int:
         """Returns the number of KV heads per GPU."""
         total_num_kv_heads = self.get_total_num_kv_heads()
+        # With DCP, KV heads are split by effective_tp = tp_size // dcp_size
+        # so that ranks within the same DCP group share identical KV heads.
+        effective_tp = tensor_parallel_size // dcp_size
         # If tensor parallelism is used, we divide the number of KV heads by
-        # the tensor parallel size. We will replicate the KV heads in the
-        # case where the number of KV heads is smaller than the tensor
-        # parallel size so each GPU has at least one KV head.
-        return max(1, total_num_kv_heads // tensor_parallel_size)
+        # the effective tensor parallel size. We will replicate the KV heads in
+        # the case where the number of KV heads is smaller than the effective
+        # tensor parallel size so each GPU has at least one KV head.
+        return max(1, total_num_kv_heads // effective_tp)
 
     def get_swa_num_kv_heads(self, tensor_parallel_size) -> int:
         """Similar to get_num_kv_heads(), but for SWA."""

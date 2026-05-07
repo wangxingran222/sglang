@@ -817,6 +817,7 @@ class QKVParallelLinear(ColumnParallelLinear):
         prefix: str = "",
         tp_rank: Optional[int] = None,
         tp_size: Optional[int] = None,
+        dcp_size: int = 1,
         load_presharded_attn: bool = False,
         v_head_size: Optional[int] = None,
         skip_block_quant_check: bool = False,
@@ -835,12 +836,16 @@ class QKVParallelLinear(ColumnParallelLinear):
             tp_size = get_tensor_model_parallel_world_size()
         self.tp_rank, self.tp_size = tp_rank, tp_size
         self.num_heads = divide(self.total_num_heads, tp_size)
-        if tp_size >= self.total_num_kv_heads:
+        # KV heads use effective_kv_tp = tp_size // dcp_size so that
+        # ranks within the same DCP group share identical KV heads.
+        effective_kv_tp = tp_size // dcp_size
+        if effective_kv_tp >= self.total_num_kv_heads:
             self.num_kv_heads = 1
-            self.num_kv_head_replicas = divide(tp_size, self.total_num_kv_heads)
+            kv_replicas_per_group = divide(effective_kv_tp, self.total_num_kv_heads)
         else:
-            self.num_kv_heads = divide(self.total_num_kv_heads, tp_size)
-            self.num_kv_head_replicas = 1
+            self.num_kv_heads = divide(self.total_num_kv_heads, effective_kv_tp)
+            kv_replicas_per_group = 1
+        self.num_kv_head_replicas = dcp_size * kv_replicas_per_group
         self.q_proj_shard_size = self.num_heads * self.head_size
         self.kv_proj_shard_size = self.num_kv_heads * self.head_size
         self.v_proj_shard_size = self.num_kv_heads * self.v_head_size

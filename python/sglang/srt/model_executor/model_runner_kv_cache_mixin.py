@@ -80,7 +80,7 @@ class ModelRunnerKVCacheMixin:
                 cell_size += indexer_size_per_token * num_layers * element_size
         else:
             cell_size = (
-                self.model_config.get_num_kv_heads(get_attention_tp_size())
+                self.model_config.get_num_kv_heads(get_attention_tp_size(), dcp_size=self.dcp_size)
                 * (self.model_config.head_dim + self.model_config.v_head_dim)
                 * num_layers
                 * kv_size
@@ -90,7 +90,7 @@ class ModelRunnerKVCacheMixin:
                 # kv_scale_buffer
                 scale_block_size = 16
 
-                n = self.model_config.get_num_kv_heads(get_attention_tp_size())
+                n = self.model_config.get_num_kv_heads(get_attention_tp_size(), dcp_size=self.dcp_size)
                 k = self.model_config.head_dim
                 cell_size = (cell_size // 2) + (
                     (n * k * num_layers * 2 * kv_size) // scale_block_size
@@ -430,7 +430,7 @@ class ModelRunnerKVCacheMixin:
                     page_size=self.page_size,
                     dtype=self.kv_cache_dtype,
                     head_num=self.model_config.get_num_kv_heads(
-                        get_attention_tp_size()
+                        get_attention_tp_size(), dcp_size=self.dcp_size
                     ),
                     head_dim=self.model_config.head_dim,
                     layer_num=self.num_effective_layers,
@@ -486,7 +486,7 @@ class ModelRunnerKVCacheMixin:
                 self.max_total_num_tokens,
                 page_size=self.page_size,
                 dtype=self.kv_cache_dtype,
-                head_num=self.model_config.get_num_kv_heads(get_attention_tp_size()),
+                head_num=self.model_config.get_num_kv_heads(get_attention_tp_size(), dcp_size=self.dcp_size),
                 head_dim=self.model_config.head_dim,
                 layer_num=self.num_effective_layers,
                 device=self.device,
@@ -515,7 +515,7 @@ class ModelRunnerKVCacheMixin:
                     page_size=self.page_size,
                     dtype=self.kv_cache_dtype,
                     head_num=self.model_config.get_num_kv_heads(
-                        get_attention_tp_size()
+                        get_attention_tp_size(), dcp_size=self.dcp_size
                     ),
                     head_dim=self.model_config.head_dim,
                     swa_attention_layer_ids=self.model_config.swa_attention_layer_ids,
@@ -536,7 +536,7 @@ class ModelRunnerKVCacheMixin:
                     size=self.max_total_num_tokens,
                     dtype=self.kv_cache_dtype,
                     head_num=self.model_config.get_num_kv_heads(
-                        get_attention_tp_size()
+                        get_attention_tp_size(), dcp_size=self.dcp_size
                     ),
                     head_dim=self.model_config.head_dim,
                     # if draft worker, we only need 1 attention layer's kv pool
@@ -557,7 +557,7 @@ class ModelRunnerKVCacheMixin:
                         page_size=self.page_size,
                         dtype=self.kv_cache_dtype,
                         head_num=self.model_config.get_num_kv_heads(
-                            get_attention_tp_size()
+                            get_attention_tp_size(), dcp_size=self.dcp_size
                         ),
                         head_dim=self.model_config.head_dim,
                         layer_num=self.num_effective_layers,
@@ -576,7 +576,7 @@ class ModelRunnerKVCacheMixin:
                         page_size=self.page_size,
                         dtype=self.kv_cache_dtype,
                         head_num=self.model_config.get_num_kv_heads(
-                            get_attention_tp_size()
+                            get_attention_tp_size(), dcp_size=self.dcp_size
                         ),
                         head_dim=self.model_config.head_dim,
                         layer_num=self.num_effective_layers,

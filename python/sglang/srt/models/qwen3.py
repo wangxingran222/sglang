@@ -6,6 +6,7 @@ import torch
 from torch import nn
 
 from sglang.srt.distributed import (
+    get_dcp_size,
     get_pp_group,
     get_tensor_model_parallel_rank,
     get_tensor_model_parallel_world_size,
@@ -67,19 +68,17 @@ class Qwen3Attention(nn.Module):
         self.total_num_heads = num_heads
         attn_tp_rank = get_attention_tp_rank()
         attn_tp_size = get_attention_tp_size()
+        dcp_size = get_dcp_size()
+        effective_kv_tp = attn_tp_size // dcp_size
 
         assert self.total_num_heads % attn_tp_size == 0
         self.num_heads = self.total_num_heads // attn_tp_size
         self.total_num_kv_heads = num_kv_heads
-        if self.total_num_kv_heads >= attn_tp_size:
-            # Number of KV heads is greater than TP size, so we partition
-            # the KV heads across multiple tensor parallel GPUs.
-            assert self.total_num_kv_heads % attn_tp_size == 0
+        if self.total_num_kv_heads >= effective_kv_tp:
+            assert self.total_num_kv_heads % effective_kv_tp == 0
         else:
-            # Number of KV heads is less than TP size, so we replicate
-            # the KV heads across multiple tensor parallel GPUs.
-            assert attn_tp_size % self.total_num_kv_heads == 0
-        self.num_kv_heads = max(1, self.total_num_kv_heads // attn_tp_size)
+            assert effective_kv_tp % self.total_num_kv_heads == 0
+        self.num_kv_heads = max(1, self.total_num_kv_heads // effective_kv_tp)
         self.head_dim = head_dim or hidden_size // self.total_num_heads
         self.q_size = self.num_heads * self.head_dim
         self.kv_size = self.num_kv_heads * self.head_dim
@@ -108,6 +107,7 @@ class Qwen3Attention(nn.Module):
             quant_config=quant_config,
             tp_rank=attn_tp_rank,
             tp_size=attn_tp_size,
+            dcp_size=dcp_size,
             prefix=add_prefix("qkv_proj", prefix),
         )
         self.o_proj = RowParallelLinear(

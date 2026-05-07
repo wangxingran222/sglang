@@ -1461,6 +1461,12 @@ def get_dcp_group() -> GroupCoordinator:
     return _DCP
 
 
+def get_dcp_size() -> int:
+    if _DCP is None:
+        return 1
+    return _DCP.world_size
+
+
 # kept for backward compatibility
 get_pipeline_model_parallel_group = get_pp_group
 
